@@ -82,7 +82,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -135,9 +135,9 @@ BEGIN
 
             -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
             DROP TABLE IF EXISTS #errors;
-            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                   severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                  record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                  record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
             ---------------------------------------------------------
             -- RULE 0: source empty -> warning
@@ -156,7 +156,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'SalesOrderID NULL', 'column', 'critical', 'set aside', 'SalesOrderID',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'SalesOrderID is NULL'
             FROM #b AS b
             WHERE b.SalesOrderID IS NULL;
@@ -165,7 +165,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'sales_order_detail',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'NULL_BK',
                    'SalesOrderID is NULL',
                    'critical',

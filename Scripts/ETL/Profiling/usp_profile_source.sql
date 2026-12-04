@@ -49,7 +49,7 @@ BEGIN
     DECLARE
         @run_id        BIGINT,
         @obj           VARCHAR(50),
-        @source_table  VARCHAR(200),
+        @source_table  VARCHAR(100),
         @db            SYSNAME,
         @sql           NVARCHAR(MAX),
         @column_id     INT,

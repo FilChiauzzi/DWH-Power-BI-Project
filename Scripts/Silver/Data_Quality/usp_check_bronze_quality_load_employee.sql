@@ -80,7 +80,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -133,9 +133,9 @@ BEGIN
 
         -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
         DROP TABLE IF EXISTS #errors;
-        CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+        CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                               severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                              record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                              record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
         ---------------------------------------------------------
         -- RULE 0: source empty -> warning
@@ -185,7 +185,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Duplicate BusinessEntityID', 'structure', 'critical', 'set aside', 'BusinessEntityID',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'Duplicate BusinessEntityID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
         FROM #b AS b
         GROUP BY b.BusinessEntityID
@@ -195,7 +195,7 @@ BEGIN
             (batch_id, layer, object_name, business_key, rule_code,
              rule_description, severity, raw_row)
         SELECT @batch_id, 'bronze', 'employee',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'DUP_BK',
                'Duplicate BusinessEntityID detected: ' + CAST(d.cnt AS VARCHAR(10)) + ' rows',
                'critical',
@@ -223,7 +223,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'JobTitle NULL', 'column', 'warning', 'pass', 'JobTitle',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'JobTitle is NULL'
         FROM #b AS b
         WHERE b.JobTitle IS NULL
@@ -236,7 +236,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Gender NULL', 'column', 'warning', 'pass', 'Gender',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'Gender is NULL'
         FROM #b AS b
         WHERE b.Gender IS NULL;
@@ -248,7 +248,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'HireDate NULL', 'business rule', 'warning', 'pass', 'HireDate',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'HireDate is NULL'
         FROM #b AS b
         WHERE b.HireDate IS NULL;
@@ -260,7 +260,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'CurrentFlag NULL', 'column', 'warning', 'pass', 'CurrentFlag',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'CurrentFlag is NULL'
         FROM #b AS b
         WHERE b.CurrentFlag IS NULL;
@@ -272,7 +272,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Person not found', 'structure', 'error', 'pass', 'BusinessEntityID',
-               CAST(x.BusinessEntityID AS NVARCHAR(200)),
+               CAST(x.BusinessEntityID AS NVARCHAR(50)),
                CONCAT('BusinessEntityID ', x.BusinessEntityID, ' does not exist in silver.erp_person - Silver uses -1')
         FROM #b AS x
         WHERE x.BusinessEntityID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -287,7 +287,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Hire age below 16', 'business rule', 'warning', 'pass', 'BirthDate,HireDate',
-               CAST(x.BusinessEntityID AS NVARCHAR(200)),
+               CAST(x.BusinessEntityID AS NVARCHAR(50)),
                CONCAT('Hired at ', DATEDIFF(YEAR, x.BirthDate, x.HireDate), ' years old')
         FROM #b AS x
         WHERE DATEDIFF(YEAR, x.BirthDate, x.HireDate) < 16;

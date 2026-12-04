@@ -73,7 +73,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -126,9 +126,9 @@ BEGIN
 
             -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
             DROP TABLE IF EXISTS #errors;
-            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                   severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                  record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                  record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
             ---------------------------------------------------------
             -- RULE 0: source empty -> warning
@@ -176,7 +176,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Duplicate AddressID', 'structure', 'critical', 'set aside', '',
-                   CAST(AddressID AS NVARCHAR(200)),
+                   CAST(AddressID AS NVARCHAR(50)),
                    'Duplicate AddressID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
             FROM #b
             GROUP BY AddressID
@@ -186,7 +186,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'person_address',
-                   CAST(b.AddressID AS NVARCHAR(200)),
+                   CAST(b.AddressID AS NVARCHAR(50)),
                    'DUP_BK',
                    'Duplicate AddressID detected: ' + CAST(d.cnt AS VARCHAR(10)) + ' rows',
                    'critical',
@@ -212,7 +212,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'City NULL', 'column', 'warning', 'pass', '',
-                   CAST(AddressID AS NVARCHAR(200)),
+                   CAST(AddressID AS NVARCHAR(50)),
                    'City is NULL - Silver substitutes ''Unknown'''
             FROM #b
             WHERE City IS NULL;
@@ -224,7 +224,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'StateProvinceID NULL', 'column', 'error', 'pass', '',
-                   CAST(AddressID AS NVARCHAR(200)),
+                   CAST(AddressID AS NVARCHAR(50)),
                    'StateProvinceID is NULL'
             FROM #b
             WHERE StateProvinceID IS NULL;
@@ -236,7 +236,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'PostalCode NULL', 'column', 'warning', 'pass', '',
-                   CAST(AddressID AS NVARCHAR(200)),
+                   CAST(AddressID AS NVARCHAR(50)),
                    'PostalCode is NULL - Silver substitutes ''Unknown'''
             FROM #b
             WHERE PostalCode IS NULL;
@@ -248,7 +248,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'State/province not found', 'structure', 'error', 'pass', 'StateProvinceID',
-                   CAST(x.AddressID AS NVARCHAR(200)),
+                   CAST(x.AddressID AS NVARCHAR(50)),
                    CONCAT('StateProvinceID ', x.StateProvinceID, ' does not exist in silver.erp_state_province - Silver uses -1')
             FROM #b AS x
             WHERE x.StateProvinceID IS NOT NULL                 -- a NULL is not a broken relationship

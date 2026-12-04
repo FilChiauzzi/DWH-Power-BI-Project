@@ -9,7 +9,16 @@ Purpose:
     history is kept. It resolves the surrogate keys of the
     employee (silver.erp_employee) and of the territory
     (silver.erp_sales_territory) and uses a row_hash to
-    detect changes. Rows quarantined in etl.rejected for the
+    detect changes. The row_hash holds only the attributes
+    tracked as type 2 (territory, quota, bonus, commission):
+    sales_ytd and sales_last_year are measures that change
+    with every order, so they are type 1 (overwritten on all
+    the versions of the sales person) and stay out of the
+    hash. NULLs become '#' in the hash, because CONCAT_WS
+    skips them. The first version of a sales person starts
+    on 1900-01-01, so orders of the past find it in the date
+    lookup; a later version starts at the load time.
+    Rows quarantined in etl.rejected for the
     current batch are excluded, and a default member
     (surrogate key -1, 'Unknown') is always kept.
 
@@ -70,12 +79,13 @@ BEGIN
             @last_silver_load  DATETIME2(3),
             @rows_src          INT = 0,
             @rows_closed       INT = 0,
+            @rows_type1        INT = 0,
             @rows_inserted     INT = 0;
 
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -135,13 +145,13 @@ BEGIN
 
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            b.BusinessEntityID,
-                            b.TerritoryID,
-                            b.SalesQuota,
-                            b.Bonus,
-                            b.CommissionPct,
-                            b.SalesYTD,
-                            b.SalesLastYear
+                            ISNULL(CAST(b.BusinessEntityID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.TerritoryID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SalesQuota AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.Bonus AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.CommissionPct AS NVARCHAR(4000)), N'#')
+                            -- SalesYTD and SalesLastYear are measures, not
+                            -- attributes: type 1, kept out of the hash
                         )
                     ) AS row_hash,
 
@@ -158,7 +168,7 @@ BEGIN
                     WHERE r.batch_id    = @batch_id
                       AND r.layer        = 'bronze'
                       AND r.object_name  = 'sales_person'
-                      AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(200))
+                      AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(50))
                 );
 
                 SELECT @rows_src = COUNT(*) FROM #src_full;
@@ -212,7 +222,7 @@ BEGIN
                         -1,                -- employee_sk
                         NULL,              -- row_hash
                         @load_ts,          -- dwh_create_date
-                        @load_ts,          -- dwh_start_date
+                        CAST('19000101' AS DATETIME2(3)), -- dwh_start_date
                         DATEFROMPARTS(9999,12,31), -- dwh_end_date
                         1,                 -- is_active
                         @load_ts,          -- dwh_load_date
@@ -243,7 +253,7 @@ BEGIN
                     src.employee_sk,
                     src.row_hash,
                     @load_ts,
-                    @load_ts,
+                    CAST('19000101' AS DATETIME2(3)),   -- first version: covers the past
                     DATEFROMPARTS(9999,12,31),
                     1,
                     @load_ts,
@@ -315,15 +325,20 @@ BEGIN
                     t.territory_sk,
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            b.BusinessEntityID,
-                            b.TerritoryID,
-                            b.SalesQuota,
-                            b.Bonus,
-                            b.CommissionPct,
-                            b.SalesYTD,
-                            b.SalesLastYear
+                            ISNULL(CAST(b.BusinessEntityID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.TerritoryID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SalesQuota AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.Bonus AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.CommissionPct AS NVARCHAR(4000)), N'#')
+                            -- SalesYTD and SalesLastYear are measures, not
+                            -- attributes: type 1, kept out of the hash
                         )
                     ) AS row_hash,
+                    CASE WHEN EXISTS (
+                             SELECT 1
+                             FROM silver.erp_sales_person AS x
+                             WHERE x.person_id = b.BusinessEntityID
+                         ) THEN 0 ELSE 1 END AS is_new_sales_person,
                     b.ModifiedDate
                 INTO #src_delta
                 FROM bronze.erp_sales_person b
@@ -346,7 +361,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'sales_person'
-                          AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(50))
                     );
 
                 SELECT @rows_src = COUNT(*) FROM #src_delta;
@@ -400,6 +415,23 @@ BEGIN
                 BEGIN TRANSACTION;
 
                 ---------------------------------------------------------
+                -- TYPE 1: overwrite the measures on ALL the versions
+                -- of the sales person (no new version, no history)
+                ---------------------------------------------------------
+                UPDATE tgt
+                SET tgt.sales_ytd       = src.SalesYTD,
+                    tgt.sales_last_year = src.SalesLastYear,
+                    tgt.dwh_load_date   = @load_ts,
+                    tgt.dwh_batch_id    = @batch_id
+                FROM silver.erp_sales_person tgt
+                INNER JOIN #src_delta src
+                    ON src.person_id = tgt.person_id
+                WHERE ISNULL(tgt.sales_ytd, -1)       <> ISNULL(src.SalesYTD, -1)
+                   OR ISNULL(tgt.sales_last_year, -1) <> ISNULL(src.SalesLastYear, -1);
+
+                SET @rows_type1 = @@ROWCOUNT;
+
+                ---------------------------------------------------------
                 -- CLOSE old version (set is_active = 0)
                 ---------------------------------------------------------
                 UPDATE tgt
@@ -438,7 +470,9 @@ BEGIN
                     src.employee_sk,
                     src.row_hash,
                     @load_ts,
-                    @load_ts,
+                    CASE WHEN src.is_new_sales_person = 1
+                         THEN CAST('19000101' AS DATETIME2(3))   -- first version: covers the past
+                         ELSE @load_ts END,                      -- new version: starts now
                     DATEFROMPARTS(9999,12,31),
                     1,
                     @load_ts,
@@ -475,7 +509,8 @@ BEGIN
             SET @end_time = SYSDATETIME();
 
             PRINT '>> INCREMENTAL load completed';
-            PRINT '>> Rows updated:  ' + CAST(@rows_closed  AS NVARCHAR(20));
+            PRINT '>> Rows updated (type 1): ' + CAST(@rows_type1 AS NVARCHAR(20));
+            PRINT '>> Rows updated (closed): ' + CAST(@rows_closed AS NVARCHAR(20));
             PRINT '>> Rows inserted: ' + CAST(@rows_inserted AS NVARCHAR(20));
             PRINT '>> Duration: ' +
                   CAST(DATEDIFF(MILLISECOND, @start_time, @end_time) AS NVARCHAR(20)) + ' ms';
@@ -497,7 +532,7 @@ BEGIN
             @load_type      = @load_type,
             @rows_read      = @rows_src,
             @rows_inserted  = @rows_inserted,
-            @rows_updated   = @rows_closed,
+            @rows_updated   = @rows_closed + @rows_type1,
             @watermark_from = @last_silver_load;
 
     END TRY

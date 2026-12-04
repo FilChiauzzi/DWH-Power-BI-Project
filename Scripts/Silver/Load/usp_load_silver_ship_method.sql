@@ -49,7 +49,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -85,10 +85,10 @@ BEGIN
 
             HASHBYTES('SHA2_256',
                 CONCAT_WS('|',
-                    CAST(b.ShipMethodID AS VARCHAR(20)),
-                    CASE WHEN b.Name IS NULL OR TRIM(b.Name) = '' THEN 'Unknown' ELSE TRIM(b.Name) END,
-                    CAST(ISNULL(b.ShipBase,0) AS VARCHAR(50)),
-                    CAST(ISNULL(b.ShipRate,0) AS VARCHAR(50))
+                    ISNULL(CAST(CAST(b.ShipMethodID AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                    ISNULL(CAST(CASE WHEN b.Name IS NULL OR TRIM(b.Name) = '' THEN 'Unknown' ELSE TRIM(b.Name) END AS NVARCHAR(4000)), N'#'),
+                    ISNULL(CAST(CAST(ISNULL(b.ShipBase,0) AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                    ISNULL(CAST(CAST(ISNULL(b.ShipRate,0) AS VARCHAR(50)) AS NVARCHAR(4000)), N'#')
                 )
             ) AS row_hash
         INTO #src
@@ -99,7 +99,7 @@ BEGIN
             WHERE r.batch_id    = @batch_id
               AND r.layer        = 'bronze'
               AND r.object_name  = 'ship_method'
-              AND r.business_key = CAST(b.ShipMethodID AS NVARCHAR(200))
+              AND r.business_key = CAST(b.ShipMethodID AS NVARCHAR(50))
         );
 
         SELECT @rows_src = COUNT(*) FROM #src;

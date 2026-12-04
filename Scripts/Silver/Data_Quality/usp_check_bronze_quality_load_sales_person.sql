@@ -74,7 +74,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -127,9 +127,9 @@ BEGIN
 
         -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
         DROP TABLE IF EXISTS #errors;
-        CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+        CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                               severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                              record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                              record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
         ---------------------------------------------------------
         -- RULE 0: source empty -> warning
@@ -181,7 +181,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Duplicate BusinessEntityID', 'structure', 'critical', 'set aside', 'BusinessEntityID',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'Duplicate BusinessEntityID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
         FROM #b b
         GROUP BY b.BusinessEntityID
@@ -191,7 +191,7 @@ BEGIN
             (batch_id, layer, object_name, business_key, rule_code,
              rule_description, severity, raw_row)
         SELECT @batch_id, 'bronze', 'sales_person',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'DUP_BK',
                'Duplicate BusinessEntityID detected: ' + CAST(d.cnt AS VARCHAR(10)) + ' rows',
                'critical',
@@ -221,7 +221,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'TerritoryID NULL', 'column', 'warning', 'pass', 'TerritoryID',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'TerritoryID is NULL'
         FROM #b b
         WHERE b.TerritoryID IS NULL;
@@ -233,7 +233,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'CommissionPct NULL', 'column', 'warning', 'pass', 'CommissionPct',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'CommissionPct is NULL'
         FROM #b b
         WHERE b.CommissionPct IS NULL;
@@ -245,7 +245,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'SalesQuota NULL', 'column', 'warning', 'pass', 'SalesQuota',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'SalesQuota is NULL'
         FROM #b b
         WHERE b.SalesQuota IS NULL;
@@ -257,7 +257,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Bonus NULL', 'column', 'warning', 'pass', 'Bonus',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'Bonus is NULL'
         FROM #b b
         WHERE b.Bonus IS NULL;
@@ -269,7 +269,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'SalesYTD NULL', 'column', 'warning', 'pass', 'SalesYTD',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'SalesYTD is NULL'
         FROM #b b
         WHERE b.SalesYTD IS NULL;
@@ -281,7 +281,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'SalesLastYear NULL', 'column', 'warning', 'pass', 'SalesLastYear',
-               CAST(b.BusinessEntityID AS NVARCHAR(200)),
+               CAST(b.BusinessEntityID AS NVARCHAR(50)),
                'SalesLastYear is NULL'
         FROM #b b
         WHERE b.SalesLastYear IS NULL;
@@ -293,7 +293,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Employee not found', 'structure', 'error', 'pass', 'BusinessEntityID',
-               CAST(x.BusinessEntityID AS NVARCHAR(200)),
+               CAST(x.BusinessEntityID AS NVARCHAR(50)),
                CONCAT('BusinessEntityID ', x.BusinessEntityID, ' does not exist in silver.erp_employee - Silver uses -1')
         FROM #b AS x
         WHERE x.BusinessEntityID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -308,7 +308,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Territory not found', 'structure', 'error', 'pass', 'TerritoryID',
-               CAST(x.BusinessEntityID AS NVARCHAR(200)),
+               CAST(x.BusinessEntityID AS NVARCHAR(50)),
                CONCAT('TerritoryID ', x.TerritoryID, ' does not exist in silver.erp_sales_territory - Silver uses -1')
         FROM #b AS x
         WHERE x.TerritoryID IS NOT NULL                 -- a NULL is not a broken relationship

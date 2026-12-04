@@ -79,7 +79,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -148,31 +148,31 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'sales_order_header'
-                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(50))
                     )
             )
             SELECT
                 cte.*,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.sales_order_id    AS VARCHAR(20)),
-                        CAST(cte.order_date        AS VARCHAR(30)),
-                        CAST(cte.due_date          AS VARCHAR(30)),
-                        CAST(cte.ship_date         AS VARCHAR(30)),
-                        CAST(cte.status            AS VARCHAR(10)),
-                        CAST(cte.online_order_flag AS VARCHAR(10)),
-                        cte.sales_order_number,
-                        cte.purchase_order_number,
-                        cte.account_number,
-                        CAST(cte.customer_id       AS VARCHAR(20)),
-                        CAST(cte.sales_person_id   AS VARCHAR(20)),
-                        CAST(cte.territory_id      AS VARCHAR(20)),
-                        CAST(cte.currency_rate_id  AS VARCHAR(20)),
-                        CAST(cte.sub_total         AS VARCHAR(50)),
-                        CAST(cte.tax_amount        AS VARCHAR(50)),
-                        CAST(cte.freight           AS VARCHAR(50)),
-                        CAST(cte.total_due         AS VARCHAR(50)),
-                        CAST(cte.modified_date     AS VARCHAR(30))
+                        ISNULL(CAST(CAST(cte.sales_order_id    AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.order_date        AS VARCHAR(30)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.due_date          AS VARCHAR(30)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.ship_date         AS VARCHAR(30)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.status            AS VARCHAR(10)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.online_order_flag AS VARCHAR(10)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.sales_order_number AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.purchase_order_number AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.account_number AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.customer_id       AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.sales_person_id   AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.territory_id      AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.currency_rate_id  AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.sub_total         AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.tax_amount        AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.freight           AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.total_due         AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.modified_date     AS VARCHAR(30)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_full
@@ -338,31 +338,31 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'sales_order_header'
-                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(50))
                     )
             )
             SELECT
                 cte.*,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.sales_order_id    AS VARCHAR(20)),
-                        CAST(cte.order_date        AS VARCHAR(30)),
-                        CAST(cte.due_date          AS VARCHAR(30)),
-                        CAST(cte.ship_date         AS VARCHAR(30)),
-                        CAST(cte.status            AS VARCHAR(10)),
-                        CAST(cte.online_order_flag AS VARCHAR(10)),
-                        cte.sales_order_number,
-                        cte.purchase_order_number,
-                        cte.account_number,
-                        CAST(cte.customer_id       AS VARCHAR(20)),
-                        CAST(cte.sales_person_id   AS VARCHAR(20)),
-                        CAST(cte.territory_id      AS VARCHAR(20)),
-                        CAST(cte.currency_rate_id  AS VARCHAR(20)),
-                        CAST(cte.sub_total         AS VARCHAR(50)),
-                        CAST(cte.tax_amount        AS VARCHAR(50)),
-                        CAST(cte.freight           AS VARCHAR(50)),
-                        CAST(cte.total_due         AS VARCHAR(50)),
-                        CAST(cte.modified_date     AS VARCHAR(30))
+                        ISNULL(CAST(CAST(cte.sales_order_id    AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.order_date        AS VARCHAR(30)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.due_date          AS VARCHAR(30)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.ship_date         AS VARCHAR(30)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.status            AS VARCHAR(10)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.online_order_flag AS VARCHAR(10)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.sales_order_number AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.purchase_order_number AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.account_number AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.customer_id       AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.sales_person_id   AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.territory_id      AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.currency_rate_id  AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.sub_total         AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.tax_amount        AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.freight           AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.total_due         AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.modified_date     AS VARCHAR(30)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_delta

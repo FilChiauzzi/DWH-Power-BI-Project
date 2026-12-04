@@ -76,7 +76,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -134,16 +134,16 @@ BEGIN
 
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            b.BusinessEntityID,
-                            b.JobTitle,
-                            b.BirthDate,
-                            b.MaritalStatus,
-                            b.Gender,
-                            b.HireDate,
-                            b.SalariedFlag,
-                            b.VacationHours,
-                            b.SickLeaveHours,
-                            b.CurrentFlag
+                            ISNULL(CAST(b.BusinessEntityID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.JobTitle AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.BirthDate AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.MaritalStatus AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.Gender AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.HireDate AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SalariedFlag AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.VacationHours AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SickLeaveHours AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.CurrentFlag AS NVARCHAR(4000)), N'#')
                         )
                     ) AS row_hash,
 
@@ -158,7 +158,7 @@ BEGIN
                     WHERE r.batch_id    = @batch_id
                       AND r.layer        = 'bronze'
                       AND r.object_name  = 'employee'
-                      AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(200))
+                      AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(50))
                 );
 
                 SELECT @rows_src = COUNT(*) FROM #src_full;
@@ -280,16 +280,16 @@ BEGIN
                     p.person_sk,
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            b.BusinessEntityID,
-                            b.JobTitle,
-                            b.BirthDate,
-                            b.MaritalStatus,
-                            b.Gender,
-                            b.HireDate,
-                            b.SalariedFlag,
-                            b.VacationHours,
-                            b.SickLeaveHours,
-                            b.CurrentFlag
+                            ISNULL(CAST(b.BusinessEntityID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.JobTitle AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.BirthDate AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.MaritalStatus AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.Gender AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.HireDate AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SalariedFlag AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.VacationHours AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SickLeaveHours AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.CurrentFlag AS NVARCHAR(4000)), N'#')
                         )
                     ) AS row_hash,
                     b.ModifiedDate
@@ -312,7 +312,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'employee'
-                          AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(50))
                     );
 
                 SELECT @rows_src = COUNT(*) FROM #src_delta;

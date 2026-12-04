@@ -47,7 +47,7 @@ BEGIN
         layer            VARCHAR(10)    NOT NULL,        -- bronze / silver / gold
         object_name      VARCHAR(50)    NOT NULL,        -- product / sales_order_header / ...
         step_name        VARCHAR(30)    NOT NULL,        -- load / dq_check
-        procedure_name   NVARCHAR(256)  NULL,            -- procedure that wrote the row
+        procedure_name   NVARCHAR(128)  NULL,            -- procedure that wrote the row
         load_type        VARCHAR(20)    NULL,            -- full / incremental
 
         status           VARCHAR(20)    NOT NULL         -- running / succeeded / failed / skipped

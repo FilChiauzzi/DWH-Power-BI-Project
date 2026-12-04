@@ -83,7 +83,7 @@ BEGIN
     SET XACT_ABORT ON;
 
     DECLARE
-        @source_table VARCHAR(200),  @bronze_table VARCHAR(200),
+        @source_table VARCHAR(100),  @bronze_table VARCHAR(100),
         @load_type    VARCHAR(20),   @last_lsn     BINARY(10),
         @cdc_enabled  BIT,
         @min_lsn      BINARY(10),    @max_lsn      BINARY(10),
@@ -343,9 +343,9 @@ BEGIN
             IF @state_rows <> @src_rows
             BEGIN
                 DROP TABLE IF EXISTS #errors;
-                CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+                CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                       severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                      record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                      record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
                 INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
                 VALUES ('State reconciliation', 'business rule', 'warning', 'pass', '', NULL,

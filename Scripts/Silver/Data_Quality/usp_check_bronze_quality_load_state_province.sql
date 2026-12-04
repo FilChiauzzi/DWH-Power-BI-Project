@@ -74,7 +74,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -127,9 +127,9 @@ BEGIN
 
             -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
             DROP TABLE IF EXISTS #errors;
-            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                   severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                  record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                  record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
             ---------------------------------------------------------
             -- RULE 0: source empty -> warning
@@ -180,7 +180,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Duplicate StateProvinceID', 'structure', 'critical', 'set aside', '',
-                   CAST(StateProvinceID AS NVARCHAR(200)),
+                   CAST(StateProvinceID AS NVARCHAR(50)),
                    'Duplicate StateProvinceID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
             FROM #b
             GROUP BY StateProvinceID
@@ -190,7 +190,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'state_province',
-                   CAST(b.StateProvinceID AS NVARCHAR(200)),
+                   CAST(b.StateProvinceID AS NVARCHAR(50)),
                    'DUP_BK',
                    'Duplicate StateProvinceID detected: ' + CAST(d.cnt AS VARCHAR(10)) + ' rows',
                    'critical',
@@ -219,7 +219,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'CountryRegionCode NULL', 'column', 'error', 'pass', '',
-                   CAST(StateProvinceID AS NVARCHAR(200)),
+                   CAST(StateProvinceID AS NVARCHAR(50)),
                    'CountryRegionCode is NULL'
             FROM #b
             WHERE CountryRegionCode IS NULL;
@@ -231,7 +231,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Name NULL or empty', 'column', 'warning', 'pass', '',
-                   CAST(StateProvinceID AS NVARCHAR(200)),
+                   CAST(StateProvinceID AS NVARCHAR(50)),
                    'Name is NULL or empty - Silver substitutes ''Unknown'''
             FROM #b
             WHERE Name IS NULL
@@ -244,7 +244,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'TerritoryID NULL', 'column', 'warning', 'pass', '',
-                   CAST(StateProvinceID AS NVARCHAR(200)),
+                   CAST(StateProvinceID AS NVARCHAR(50)),
                    'TerritoryID is NULL - optional foreign key'
             FROM #b
             WHERE TerritoryID IS NULL;
@@ -256,7 +256,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Country not found', 'structure', 'error', 'pass', 'CountryRegionCode',
-                   CAST(x.StateProvinceID AS NVARCHAR(200)),
+                   CAST(x.StateProvinceID AS NVARCHAR(50)),
                    CONCAT('CountryRegionCode ', x.CountryRegionCode, ' does not exist in silver.erp_country_region - Silver uses -1')
             FROM #b AS x
             WHERE x.CountryRegionCode IS NOT NULL                 -- a NULL is not a broken relationship
@@ -271,7 +271,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Territory not found', 'structure', 'error', 'pass', 'TerritoryID',
-                   CAST(x.StateProvinceID AS NVARCHAR(200)),
+                   CAST(x.StateProvinceID AS NVARCHAR(50)),
                    CONCAT('TerritoryID ', x.TerritoryID, ' does not exist in silver.erp_sales_territory - Silver uses -1')
             FROM #b AS x
             WHERE x.TerritoryID IS NOT NULL                 -- a NULL is not a broken relationship

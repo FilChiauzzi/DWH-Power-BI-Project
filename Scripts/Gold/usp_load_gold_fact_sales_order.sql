@@ -91,7 +91,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -277,7 +277,7 @@ BEGIN
                   AND el.batch_key = src.detail_batch_id
             LEFT JOIN #row_errors AS eh
                    ON eh.object_name = 'sales_order_header'
-                  AND eh.record_identifier_key = CAST(src.sales_order_id AS NVARCHAR(200))
+                  AND eh.record_identifier_key = CAST(src.sales_order_id AS NVARCHAR(50))
                   AND eh.batch_key = src.header_batch_id;
 
             -----------------------------------------------------

@@ -282,7 +282,7 @@ Code families: `510xx` = loads and quality checks, `511xx` = audit and run log.
 |--------------------------------|-------------------------------|-----------------------------------------------------------------------|
 | Surrogate key                  | `INT`                         | Generated from a sequence                                             |
 | Run identifier (`batch_id`)    | `BIGINT`                      | One new value for every run                                           |
-| Amounts (prices, totals, costs)| `DECIMAL(19,4)`               | **Never `MONEY`** in Silver and Gold: `MONEY` loses precision in multiplications and divisions |
+| Amounts (prices, totals, costs)| `DECIMAL(19,4)`               | **Never `MONEY`**, in every layer (Bronze too): `MONEY` loses precision in multiplications and divisions |
 | Percentages and discounts      | `DECIMAL(5,4)`                | Fractions such as `0.0250`                                            |
 | Coordinates                    | `DECIMAL(9,6)`                | Exact to about 10 cm                                                  |
 | Change markers (`modified_date`, watermark) | `DATETIME`       | Same type as the source, so the watermark compares like with like     |
@@ -295,9 +295,15 @@ Code families: `510xx` = loads and quality checks, `511xx` = audit and run log.
 | Text                           | `NVARCHAR(n)`                 | Same length as the source; a derived text is sized for its parts (`person_name` is `NVARCHAR(160)`) |
 | `object_name` in the `etl` tables | `VARCHAR(50)`              | The same length in every table                                        |
 | Values returned by a function  | Same type and length as the function | `triggered_by` is `NVARCHAR(128)` like `SUSER_SNAME()`; `error_message` is `NVARCHAR(4000)` like `ERROR_MESSAGE()` |
+| Table names in `etl.config` and `etl.data_profile` | `VARCHAR(100)` | Three-part names such as `AdventureWorks2025.Sales.SalesOrderHeader` (42 characters) |
+| Procedure names (`procedure_name`, `etl_module`, `@proc_name`) | `NVARCHAR(128)` | `[schema].[procedure]` of this project stays well under 128 characters |
+| Business key as text (`record_id`, `record_identifier_key`, `business_key`) | `NVARCHAR(50)` | The longest key is an order line, `43659-1`; every `CAST(key AS NVARCHAR(50))` uses the same length |
+| Screen names (`screen_name`) | `NVARCHAR(100)` | Short labels such as `OrderQty invalid` |
+| Free text (error conditions, rule descriptions, notes) | `NVARCHAR(500)` | Messages built with `CONCAT` and values: kept wide on purpose, a truncated message would stop the load |
 
 Rules:
-- **Bronze keeps the source types**, including `MONEY`: it is a faithful copy. A computed source column keeps the type it returns (`Sales.Customer.AccountNumber` is `VARCHAR(10)`).
+- **Bronze keeps the source types and lengths**: it is a faithful copy. The only exception is `MONEY` / `SMALLMONEY`, stored as `DECIMAL(19,4)`: same values, no loss. A computed source column keeps the type it returns (`Sales.Customer.AccountNumber` is `VARCHAR(10)`). Special types (`XML`, `HIERARCHYID`, `GEOGRAPHY`, `UNIQUEIDENTIFIER`) stay as they are: they cannot be converted implicitly by the copy.
+- Lengths are chosen for the data, not "to be safe": a declared length does not change the space used on disk, but SQL Server estimates the memory of a query from it (about half of the declared size per value), so a too large length wastes memory in sorts and joins.
 - A `MONEY` value converted to text keeps only 2 decimals: in a row hash, amounts are cast to `DECIMAL(19,4)` first.
 - Silver and Gold convert when the data is loaded: the conversion is done by the load procedures.
 - A type change is applied by running the DDL again and then a FULL load.
@@ -310,14 +316,16 @@ Rules:
 **SCD Type 1** (a change overwrites the row): `row_hash` is compared, changed rows are updated and the surrogate key is preserved.
 
 **SCD Type 2** (a change creates a new version)
-- The first version of every row starts at `1900-01-01`, so it covers the past.
+- The first version of every row starts at `1900-01-01`, so it covers the past. This holds in the FULL load and, in the INCREMENTAL load, for a key that Silver has never seen. A later version starts at the load time.
 - The current version ends at `9999-12-31` and has `is_active = 1`.
 - Lookups of facts use the date range: `order_date >= dwh_start_date AND order_date < dwh_end_date`.
+- A table can mix the two types (Kimball type 1 inside a type 2 dimension). The type 2 columns are in the row hash: a change opens a new version. The type 1 columns are **not** in the row hash: a change overwrites them on **all** the versions of the key (`UPDATE ... WHERE business key = ...`), so no new version is opened. Example: in `silver.erp_sales_person`, `sales_ytd` and `sales_last_year` are measures that change with every order, so they are type 1.
 
 **Row hash**
 - `HASHBYTES('SHA2_256', CONCAT_WS('|', ...))`, stored as `VARBINARY(32)`.
-- NULL values are replaced by a fixed value before hashing.
-- The hash contains **every** column written by the UPDATE, and it is identical in FULL and INCREMENTAL loads.
+- Every argument is written as `ISNULL(CAST(column AS NVARCHAR(4000)), N'#')`. `CONCAT_WS` skips NULL values, so without the replacement `(5, NULL, 1)` and `(NULL, 5, 1)` would both give `5|1` and a change would be lost. With it they give `5|#|1` and `#|5|1`. `NVARCHAR(4000)` is used on purpose here: it is a calculation, not a stored column, and a shorter length would cut a long value silently, so a change in the cut part would be lost.
+- The hash contains the columns that decide a change (all the columns in a type 1 table, only the type 2 columns in a type 2 table), and it is identical in FULL and INCREMENTAL loads.
+- Changing the hash formula changes the hash of every row: run a FULL load afterwards, otherwise the next INCREMENTAL load sees every row as changed.
 
 **Delta (what an incremental load reads)**
 - Source to Bronze: `ModifiedDate` greater than `last_watermark_value` of `etl.config`. The watermark moves only when a new value exists.

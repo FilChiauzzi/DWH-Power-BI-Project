@@ -78,7 +78,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -131,9 +131,9 @@ BEGIN
 
             -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
             DROP TABLE IF EXISTS #errors;
-            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                   severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                  record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                  record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
             ---------------------------------------------------------
             -- RULE 0: source empty -> warning
@@ -152,7 +152,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'TerritoryID NULL', 'column', 'critical', 'set aside', 'TerritoryID',
-                   CAST(b.TerritoryID AS NVARCHAR(200)),
+                   CAST(b.TerritoryID AS NVARCHAR(50)),
                    'TerritoryID is NULL'
             FROM #b b
             WHERE b.TerritoryID IS NULL;
@@ -161,7 +161,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'sales_territory',
-                   CAST(b.TerritoryID AS NVARCHAR(200)),
+                   CAST(b.TerritoryID AS NVARCHAR(50)),
                    'NULL_BK',
                    'TerritoryID is NULL',
                    'critical',
@@ -183,7 +183,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Duplicate TerritoryID', 'structure', 'critical', 'set aside', 'TerritoryID',
-                   CAST(b.TerritoryID AS NVARCHAR(200)),
+                   CAST(b.TerritoryID AS NVARCHAR(50)),
                    'Duplicate TerritoryID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
             FROM #b b
             GROUP BY b.TerritoryID
@@ -193,7 +193,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'sales_territory',
-                   CAST(b.TerritoryID AS NVARCHAR(200)),
+                   CAST(b.TerritoryID AS NVARCHAR(50)),
                    'DUP_BK',
                    'Duplicate TerritoryID detected: ' + CAST(d.cnt AS VARCHAR(10)) + ' rows',
                    'critical',
@@ -221,7 +221,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Name NULL or empty', 'column', 'warning', 'pass', 'Name',
-                   CAST(b.TerritoryID AS NVARCHAR(200)),
+                   CAST(b.TerritoryID AS NVARCHAR(50)),
                    'Name is NULL or empty - Silver substitutes ''Unknown'''
             FROM #b b
             WHERE b.Name IS NULL
@@ -234,7 +234,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Group NULL or empty', 'column', 'error', 'pass', 'Group',
-                   CAST(b.TerritoryID AS NVARCHAR(200)),
+                   CAST(b.TerritoryID AS NVARCHAR(50)),
                    'Group is NULL or empty'
             FROM #b b
             WHERE b.[Group] IS NULL
@@ -247,7 +247,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'CountryRegionCode NULL or empty', 'column', 'error', 'pass', 'CountryRegionCode',
-                   CAST(b.TerritoryID AS NVARCHAR(200)),
+                   CAST(b.TerritoryID AS NVARCHAR(50)),
                    'CountryRegionCode is NULL or empty'
             FROM #b b
             WHERE b.CountryRegionCode IS NULL
@@ -260,7 +260,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Country not found', 'structure', 'error', 'pass', 'CountryRegionCode',
-                   CAST(x.TerritoryID AS NVARCHAR(200)),
+                   CAST(x.TerritoryID AS NVARCHAR(50)),
                    CONCAT('CountryRegionCode ', x.CountryRegionCode, ' does not exist in silver.erp_country_region - Silver uses -1')
             FROM #b AS x
             WHERE x.CountryRegionCode IS NOT NULL                 -- a NULL is not a broken relationship

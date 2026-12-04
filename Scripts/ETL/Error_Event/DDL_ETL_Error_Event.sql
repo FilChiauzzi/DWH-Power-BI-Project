@@ -66,10 +66,10 @@ CREATE UNIQUE INDEX UX_etl_dim_field_name ON etl.dim_field (table_key, field_nam
 
 CREATE TABLE etl.dim_screen (
     screen_key                   INT IDENTITY(1,1) NOT NULL,
-    screen_name                  NVARCHAR(200)     NOT NULL,
+    screen_name                  NVARCHAR(100)     NOT NULL,
     object_name                  VARCHAR(50)       NOT NULL,
     screen_type                  VARCHAR(20)       NOT NULL,   -- column / structure / business rule
-    etl_module                   NVARCHAR(256)     NULL,       -- the procedure that runs the screen
+    etl_module                   NVARCHAR(128)     NULL,       -- the procedure that runs the screen
     screen_processing_definition NVARCHAR(500)     NULL,       -- what the screen tests
     severity                     VARCHAR(20)       NOT NULL,   -- critical / error / warning
     exception_action             VARCHAR(20)       NOT NULL,   -- set aside / pass / halt
@@ -104,7 +104,7 @@ CREATE TABLE etl.fact_error_event_detail (
     error_date_time        DATETIME2(3)  NOT NULL,
     table_key              INT           NOT NULL,
     field_key              INT           NOT NULL,
-    record_identifier_key  NVARCHAR(200) NULL,       -- business key of the record, as text
+    record_identifier_key  NVARCHAR(50) NULL,       -- business key of the record, as text
     error_condition        NVARCHAR(500) NULL,
     CONSTRAINT PK_etl_fact_error_event_detail PRIMARY KEY (error_event_key, field_key),
     CONSTRAINT FK_etl_fact_error_event_detail_event FOREIGN KEY (error_event_key) REFERENCES etl.fact_error_event (error_event_key),

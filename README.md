@@ -134,10 +134,10 @@ The pipeline contains **no business logic**: it only calls stored procedures. A 
 | **Metadata-driven**        | Objects, order, load type and on/off switch live in a configuration table                       |
 | **Full and incremental**   | 4 small lookup tables are reloaded; the other 11 are loaded with **SQL Server Change Data Capture**: every change is captured from the transaction log, also when it is made by a script or is a delete |
 | **Data quality**           | Quality screens of three types (column, structure, business rule); every error recorded in the error event schema; quarantine only for rows without a usable key; a stop when too many rows are bad |
-| **History**                | SCD type 2 for product, customer and sales person; type 1 for everything else                   |
+| **History**                | SCD type 2 for product, customer and sales person; type 1 for everything else. The first version of a row covers the past (from `1900-01-01`), so old orders find the version that was valid on their date. The sales figures of the sales person (`sales_ytd`, `sales_last_year`) are type 1 inside the type 2 table |
 | **Traceability**           | Every row carries the run (`batch_id`) and the load date                                        |
 | **Run log (audit)**        | Every step of every run is logged: status, duration, row counts and errors                     |
-| **Change detection**       | CDC tells which rows changed; in Silver a hash of each row tells whether a new version is needed |
+| **Change detection**       | CDC tells which rows changed; in Silver a hash of each row tells whether a new version is needed. NULLs are part of the hash (`#`), so no change is lost |
 | **Deletes**                | Soft delete: a row deleted in the source is flagged in Silver, excluded from the Gold fact, kept in the dimensions |
 | **Recovery**               | Two bookmarks (`last_lsn`, `last_silver_batch_id`) move only when their step succeeds: a failed run is caught up by the next one |
 | **Safe by design**         | Volume checks before every Bronze load: an empty or shrunken source, or a mass delete, stops the load and keeps the previous data |

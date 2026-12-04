@@ -70,7 +70,7 @@ BEGIN
         @batch_start_time DATETIME2(3),
         @batch_end_time   DATETIME2(3),
         @audit_id         BIGINT,
-        @proc_name        NVARCHAR(256) =
+        @proc_name        NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     -- Declared before TRY: the CATCH block needs them for the audit
@@ -100,8 +100,8 @@ BEGIN
         PRINT '====================================================';
 
         DECLARE
-            @source_table VARCHAR(200),
-            @bronze_table VARCHAR(200),
+            @source_table VARCHAR(100),
+            @bronze_table VARCHAR(100),
             @cdc_mode     VARCHAR(10),
             @cols         NVARCHAR(MAX),
             @sql          NVARCHAR(MAX),
@@ -247,9 +247,9 @@ BEGIN
             IF @rows_inserted <> @src_rows
             BEGIN
                 DROP TABLE IF EXISTS #errors;
-                CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+                CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                       severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                      record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                      record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
                 INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
                 VALUES ('Row count reconciliation', 'business rule', 'warning', 'pass', '', NULL,

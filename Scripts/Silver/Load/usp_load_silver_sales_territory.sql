@@ -57,7 +57,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -104,10 +104,10 @@ BEGIN
 
             HASHBYTES('SHA2_256',
                 CONCAT_WS('|',
-                    st.TerritoryID,
-                    CASE WHEN st.Name IS NULL OR TRIM(st.Name) = '' THEN 'Unknown' ELSE TRIM(st.Name) END,
-                    CASE WHEN st.[Group] IS NULL OR TRIM(st.[Group]) = '' THEN 'Unknown' ELSE TRIM(st.[Group]) END,
-                    CASE WHEN st.CountryRegionCode IS NULL OR TRIM(st.CountryRegionCode) = '' THEN 'N/A' ELSE TRIM(st.CountryRegionCode) END
+                    ISNULL(CAST(st.TerritoryID AS NVARCHAR(4000)), N'#'),
+                    ISNULL(CAST(CASE WHEN st.Name IS NULL OR TRIM(st.Name) = '' THEN 'Unknown' ELSE TRIM(st.Name) END AS NVARCHAR(4000)), N'#'),
+                    ISNULL(CAST(CASE WHEN st.[Group] IS NULL OR TRIM(st.[Group]) = '' THEN 'Unknown' ELSE TRIM(st.[Group]) END AS NVARCHAR(4000)), N'#'),
+                    ISNULL(CAST(CASE WHEN st.CountryRegionCode IS NULL OR TRIM(st.CountryRegionCode) = '' THEN 'N/A' ELSE TRIM(st.CountryRegionCode) END AS NVARCHAR(4000)), N'#')
                 )
             ) AS row_hash
 
@@ -121,7 +121,7 @@ BEGIN
             WHERE r.batch_id    = @batch_id
               AND r.layer        = 'bronze'
               AND r.object_name  = 'sales_territory'
-              AND r.business_key = CAST(st.TerritoryID AS NVARCHAR(200))
+              AND r.business_key = CAST(st.TerritoryID AS NVARCHAR(50))
         );
 
         SELECT @rows_src = COUNT(*) FROM #src;

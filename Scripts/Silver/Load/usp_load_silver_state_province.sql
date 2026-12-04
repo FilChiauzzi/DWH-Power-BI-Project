@@ -78,7 +78,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -138,7 +138,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'state_province'
-                          AND r.business_key = CAST(b.StateProvinceID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.StateProvinceID AS NVARCHAR(50))
                     )
             )
             SELECT
@@ -149,11 +149,11 @@ BEGIN
                 cte.name,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.state_province_id AS VARCHAR(20)),
-                        cte.state_province_code,
-                        cte.country_region_code,
-                        CAST(cte.territory_id AS VARCHAR(20)),
-                        cte.name
+                        ISNULL(CAST(CAST(cte.state_province_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.state_province_code AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.country_region_code AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.territory_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.name AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_full
@@ -298,7 +298,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'state_province'
-                          AND r.business_key = CAST(b.StateProvinceID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.StateProvinceID AS NVARCHAR(50))
                     )
             )
             SELECT
@@ -309,11 +309,11 @@ BEGIN
                 cte.name,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.state_province_id AS VARCHAR(20)),
-                        cte.state_province_code,
-                        cte.country_region_code,
-                        CAST(cte.territory_id AS VARCHAR(20)),
-                        cte.name
+                        ISNULL(CAST(CAST(cte.state_province_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.state_province_code AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.country_region_code AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.territory_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.name AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_delta

@@ -81,7 +81,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -134,9 +134,9 @@ BEGIN
 
         -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
         DROP TABLE IF EXISTS #errors;
-        CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+        CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                               severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                              record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                              record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
         ---------------------------------------------------------
         -- RULE 0: source empty -> warning
@@ -153,7 +153,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'ProductID NULL', 'column', 'critical', 'set aside', 'ProductID',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'ProductID is NULL'
         FROM #b AS p
         WHERE p.ProductID IS NULL;
@@ -162,7 +162,7 @@ BEGIN
             (batch_id, layer, object_name, business_key, rule_code,
              rule_description, severity, raw_row)
         SELECT @batch_id, 'bronze', 'product',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'NULL_BK',
                'Business key ProductID is NULL',
                'critical',
@@ -179,7 +179,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Duplicate ProductID', 'structure', 'critical', 'set aside', 'ProductID',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'Duplicate ProductID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
         FROM #b AS p
         GROUP BY p.ProductID
@@ -189,7 +189,7 @@ BEGIN
             (batch_id, layer, object_name, business_key, rule_code,
              rule_description, severity, raw_row)
         SELECT @batch_id, 'bronze', 'product',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'DUP_BK',
                'Duplicate ProductID detected',
                'critical',
@@ -212,7 +212,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Name NULL or empty', 'column', 'error', 'pass', 'Name',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'Name is NULL or empty'
         FROM #b AS p
         WHERE p.Name IS NULL
@@ -223,7 +223,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'ProductNumber NULL or empty', 'column', 'error', 'pass', 'ProductNumber',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'ProductNumber is NULL or empty'
         FROM #b AS p
         WHERE p.ProductNumber IS NULL
@@ -234,7 +234,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'SellStartDate NULL', 'column', 'error', 'pass', 'SellStartDate',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'SellStartDate is NULL'
         FROM #b AS p
         WHERE p.SellStartDate IS NULL;
@@ -244,7 +244,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Negative or NULL numeric value', 'column', 'error', 'pass', 'StandardCost,ListPrice,SafetyStockLevel,ReorderPoint,Weight,DaysToManufacture',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'One or more numeric fields are negative or NULL'
         FROM #b AS p
         WHERE p.StandardCost < 0 OR p.StandardCost IS NULL
@@ -259,7 +259,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Weight without unit', 'column', 'error', 'pass', 'Weight,WeightUnitMeasureCode',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'Weight is filled but WeightUnitMeasureCode is NULL'
         FROM #b AS p
         WHERE p.Weight IS NOT NULL
@@ -270,7 +270,7 @@ BEGIN
         ---------------------------------------------------------
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Descriptive field empty', 'column', 'warning', 'pass', 'Color,Size,ProductLine,Class,Style',
-               CAST(p.ProductID AS NVARCHAR(200)),
+               CAST(p.ProductID AS NVARCHAR(50)),
                'One or more descriptive fields are empty'
         FROM #b AS p
         WHERE LTRIM(RTRIM(p.Color)) = ''
@@ -286,7 +286,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Subcategory not found', 'structure', 'error', 'pass', 'ProductSubcategoryID',
-               CAST(x.ProductID AS NVARCHAR(200)),
+               CAST(x.ProductID AS NVARCHAR(50)),
                CONCAT('ProductSubcategoryID ', x.ProductSubcategoryID, ' does not exist in silver.erp_subcategory - Silver uses -1')
         FROM #b AS x
         WHERE x.ProductSubcategoryID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -301,7 +301,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Sell dates inverted', 'business rule', 'error', 'pass', 'SellEndDate,SellStartDate',
-               CAST(x.ProductID AS NVARCHAR(200)),
+               CAST(x.ProductID AS NVARCHAR(50)),
                'SellEndDate is before SellStartDate'
         FROM #b AS x
         WHERE x.SellEndDate < x.SellStartDate;
@@ -313,7 +313,7 @@ BEGIN
 
         INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
         SELECT 'Price below cost', 'column', 'warning', 'pass', 'ListPrice,StandardCost',
-               CAST(x.ProductID AS NVARCHAR(200)),
+               CAST(x.ProductID AS NVARCHAR(50)),
                CONCAT('ListPrice ', x.ListPrice, ' is below StandardCost ', x.StandardCost)
         FROM #b AS x
         WHERE x.ListPrice > 0 AND x.ListPrice < x.StandardCost;

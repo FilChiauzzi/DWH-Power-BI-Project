@@ -77,7 +77,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -145,22 +145,22 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'sales_order_header'
-                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(50))
                     )
             )
             SELECT
                 cte.*,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.sales_order_id        AS VARCHAR(20)),
-                        CAST(cte.sales_order_detail_id AS VARCHAR(20)),
-                        ISNULL(cte.CarrierTrackingNumber, ''),
-                        CAST(cte.OrderQty              AS VARCHAR(20)),
-                        CAST(cte.product_id            AS VARCHAR(20)),
-                        CAST(cte.UnitPrice             AS VARCHAR(50)),
-                        CAST(cte.UnitPriceDiscount     AS VARCHAR(50)),
-                        CAST(cte.LineTotal             AS VARCHAR(50)),
-                        CAST(cte.modified_date         AS VARCHAR(30))
+                        ISNULL(CAST(CAST(cte.sales_order_id        AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.sales_order_detail_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(ISNULL(cte.CarrierTrackingNumber, '') AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.OrderQty              AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.product_id            AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.UnitPrice             AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.UnitPriceDiscount     AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.LineTotal             AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.modified_date         AS VARCHAR(30)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_full
@@ -312,22 +312,22 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'sales_order_header'
-                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.SalesOrderID AS NVARCHAR(50))
                     )
             )
             SELECT
                 cte.*,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.sales_order_id        AS VARCHAR(20)),
-                        CAST(cte.sales_order_detail_id AS VARCHAR(20)),
-                        ISNULL(cte.CarrierTrackingNumber, ''),
-                        CAST(cte.OrderQty              AS VARCHAR(20)),
-                        CAST(cte.product_id            AS VARCHAR(20)),
-                        CAST(cte.UnitPrice             AS VARCHAR(50)),
-                        CAST(cte.UnitPriceDiscount     AS VARCHAR(50)),
-                        CAST(cte.LineTotal             AS VARCHAR(50)),
-                        CAST(cte.modified_date         AS VARCHAR(30))
+                        ISNULL(CAST(CAST(cte.sales_order_id        AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.sales_order_detail_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(ISNULL(cte.CarrierTrackingNumber, '') AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.OrderQty              AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.product_id            AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.UnitPrice             AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.UnitPriceDiscount     AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.LineTotal             AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.modified_date         AS VARCHAR(30)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_delta

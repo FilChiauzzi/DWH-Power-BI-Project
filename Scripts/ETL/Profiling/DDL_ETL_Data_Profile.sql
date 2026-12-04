@@ -29,7 +29,7 @@ BEGIN
         profiled_at     DATETIME2(3)    NOT NULL
             CONSTRAINT DF_etl_data_profile_profiled_at DEFAULT SYSDATETIME(),
         object_name     VARCHAR(50)     NOT NULL,
-        source_table    VARCHAR(200)    NOT NULL,
+        source_table    VARCHAR(100)    NOT NULL,
         column_id       INT             NOT NULL,
         column_name     SYSNAME         NOT NULL,
         data_type       SYSNAME         NOT NULL,

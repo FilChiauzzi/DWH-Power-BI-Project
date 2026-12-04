@@ -29,7 +29,7 @@ CREATE OR ALTER PROCEDURE [etl].[usp_audit_start]
     @layer           VARCHAR(10),
     @object_name     VARCHAR(50),
     @step_name       VARCHAR(30),
-    @procedure_name  NVARCHAR(256) = NULL,
+    @procedure_name  NVARCHAR(128) = NULL,
     @audit_id        BIGINT OUTPUT
 AS
 BEGIN

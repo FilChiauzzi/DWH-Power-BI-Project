@@ -76,7 +76,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -145,12 +145,12 @@ BEGIN
                     END AS store_name,
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            b.BusinessEntityID,
-                            CASE
-                                WHEN b.[Name] IS NULL OR LTRIM(RTRIM(b.[Name])) = '' 
-                                    THEN 'Unknown'
-                                ELSE TRIM(b.[Name])
-                            END
+                            ISNULL(CAST(b.BusinessEntityID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(CASE
+                                    WHEN b.[Name] IS NULL OR LTRIM(RTRIM(b.[Name])) = '' 
+                                        THEN 'Unknown'
+                                    ELSE TRIM(b.[Name])
+                                END AS NVARCHAR(4000)), N'#')
                         )
                     ) AS row_hash,
                     b.ModifiedDate
@@ -162,7 +162,7 @@ BEGIN
                     WHERE r.batch_id    = @batch_id
                       AND r.layer        = 'bronze'
                       AND r.object_name  = 'store'
-                      AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(200))
+                      AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(50))
                 );
 
                 SELECT @rows_src = COUNT(*) FROM #src_full;
@@ -245,12 +245,12 @@ BEGIN
                     END AS store_name,
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            b.BusinessEntityID,
-                            CASE
-                                WHEN b.[Name] IS NULL OR LTRIM(RTRIM(b.[Name])) = '' 
-                                    THEN 'Unknown'
-                                ELSE TRIM(b.[Name])
-                            END
+                            ISNULL(CAST(b.BusinessEntityID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(CASE
+                                    WHEN b.[Name] IS NULL OR LTRIM(RTRIM(b.[Name])) = '' 
+                                        THEN 'Unknown'
+                                    ELSE TRIM(b.[Name])
+                                END AS NVARCHAR(4000)), N'#')
                         )
                     ) AS row_hash,
                     b.ModifiedDate
@@ -271,7 +271,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'store'
-                          AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.BusinessEntityID AS NVARCHAR(50))
                     );
 
                 SELECT @rows_src = COUNT(*) FROM #src_delta;

@@ -81,7 +81,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -134,9 +134,9 @@ BEGIN
 
             -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
             DROP TABLE IF EXISTS #errors;
-            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                   severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                  record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                  record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
             ---------------------------------------------------------
             -- RULE 0: source empty -> warning
@@ -155,7 +155,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'CustomerID NULL', 'column', 'critical', 'set aside', 'CustomerID',
-                   CAST(b.CustomerID AS NVARCHAR(200)),
+                   CAST(b.CustomerID AS NVARCHAR(50)),
                    'CustomerID is NULL'
             FROM #b b
             WHERE b.CustomerID IS NULL;
@@ -164,7 +164,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'customer',
-                   CAST(b.CustomerID AS NVARCHAR(200)),
+                   CAST(b.CustomerID AS NVARCHAR(50)),
                    'NULL_BK',
                    'CustomerID is NULL',
                    'critical',
@@ -187,7 +187,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Duplicate CustomerID', 'structure', 'critical', 'set aside', 'CustomerID',
-                   CAST(b.CustomerID AS NVARCHAR(200)),
+                   CAST(b.CustomerID AS NVARCHAR(50)),
                    'Duplicate CustomerID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
             FROM #b b
             GROUP BY b.CustomerID
@@ -197,7 +197,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'customer',
-                   CAST(b.CustomerID AS NVARCHAR(200)),
+                   CAST(b.CustomerID AS NVARCHAR(50)),
                    'DUP_BK',
                    'Duplicate CustomerID detected: ' + CAST(d.cnt AS VARCHAR(10)) + ' rows',
                    'critical',
@@ -226,7 +226,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'TerritoryID NULL', 'column', 'error', 'pass', 'TerritoryID',
-                   CAST(b.CustomerID AS NVARCHAR(200)),
+                   CAST(b.CustomerID AS NVARCHAR(50)),
                    'TerritoryID is NULL'
             FROM #b b
             WHERE b.TerritoryID IS NULL;
@@ -238,7 +238,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Territory not found', 'structure', 'error', 'pass', 'TerritoryID',
-                   CAST(x.CustomerID AS NVARCHAR(200)),
+                   CAST(x.CustomerID AS NVARCHAR(50)),
                    CONCAT('TerritoryID ', x.TerritoryID, ' does not exist in silver.erp_sales_territory - Silver uses -1')
             FROM #b AS x
             WHERE x.TerritoryID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -253,7 +253,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Person not found', 'structure', 'error', 'pass', 'PersonID',
-                   CAST(x.CustomerID AS NVARCHAR(200)),
+                   CAST(x.CustomerID AS NVARCHAR(50)),
                    CONCAT('PersonID ', x.PersonID, ' does not exist in silver.erp_person - Silver uses -1')
             FROM #b AS x
             WHERE x.PersonID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -268,7 +268,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Store not found', 'structure', 'error', 'pass', 'StoreID',
-                   CAST(x.CustomerID AS NVARCHAR(200)),
+                   CAST(x.CustomerID AS NVARCHAR(50)),
                    CONCAT('StoreID ', x.StoreID, ' does not exist in silver.erp_store - Silver uses -1')
             FROM #b AS x
             WHERE x.StoreID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -283,7 +283,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Customer without person or store', 'business rule', 'error', 'pass', 'PersonID,StoreID',
-                   CAST(x.CustomerID AS NVARCHAR(200)),
+                   CAST(x.CustomerID AS NVARCHAR(50)),
                    'PersonID and StoreID are both NULL: the customer is neither a person nor a store'
             FROM #b AS x
             WHERE x.PersonID IS NULL AND x.StoreID IS NULL;

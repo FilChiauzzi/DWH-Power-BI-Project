@@ -27,12 +27,12 @@ GO
 
     CREATE TABLE #errors (
         row_id           INT IDENTITY(1,1),
-        screen_name      NVARCHAR(200),  -- 'OrderQty invalid'
+        screen_name      NVARCHAR(100),  -- 'OrderQty invalid'
         screen_type      VARCHAR(20),    -- column / structure / business rule
         severity         VARCHAR(20),    -- critical / error / warning
         exception_action VARCHAR(20),    -- set aside / pass / halt
         fields           NVARCHAR(400),  -- 'UnitPrice,OrderQty' ('' = whole record)
-        record_id        NVARCHAR(200),  -- '43659-1'
+        record_id        NVARCHAR(50),  -- '43659-1'
         error_condition  NVARCHAR(500)   -- 'OrderQty <= 0'
     );
 
@@ -42,7 +42,7 @@ CREATE OR ALTER PROCEDURE etl.usp_save_error_events
     @batch_id    BIGINT,
     @layer       VARCHAR(10),
     @object_name VARCHAR(50),
-    @etl_module  NVARCHAR(256)
+    @etl_module  NVARCHAR(128)
 AS
 BEGIN
     SET NOCOUNT ON;

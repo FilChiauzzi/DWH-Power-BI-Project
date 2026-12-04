@@ -78,7 +78,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -131,9 +131,9 @@ BEGIN
 
             -- The errors found by the screens (saved at the end by etl.usp_save_error_events)
             DROP TABLE IF EXISTS #errors;
-            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(200), screen_type VARCHAR(20),
+            CREATE TABLE #errors (row_id INT IDENTITY(1,1), screen_name NVARCHAR(100), screen_type VARCHAR(20),
                                   severity VARCHAR(20), exception_action VARCHAR(20), fields NVARCHAR(400),
-                                  record_id NVARCHAR(200), error_condition NVARCHAR(500));
+                                  record_id NVARCHAR(50), error_condition NVARCHAR(500));
 
             ---------------------------------------------------------
             -- RULE 0: source empty -> warning
@@ -152,7 +152,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'SalesOrderID NULL', 'column', 'critical', 'set aside', 'SalesOrderID',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'SalesOrderID is NULL'
             FROM #b AS b
             WHERE b.SalesOrderID IS NULL;
@@ -161,7 +161,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'sales_order_header',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'NULL_BK',
                    'SalesOrderID is NULL',
                    'critical',
@@ -207,7 +207,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Duplicate SalesOrderID', 'structure', 'critical', 'set aside', 'SalesOrderID',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'Duplicate SalesOrderID detected: ' + CAST(COUNT(*) AS VARCHAR(10)) + ' rows'
             FROM #b AS b
             GROUP BY b.SalesOrderID
@@ -217,7 +217,7 @@ BEGIN
                 (batch_id, layer, object_name, business_key, rule_code,
                  rule_description, severity, raw_row)
             SELECT @batch_id, 'bronze', 'sales_order_header',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'DUP_BK',
                    'Duplicate SalesOrderID detected: ' + CAST(d.cnt AS VARCHAR(10)) + ' rows',
                    'critical',
@@ -269,7 +269,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'OrderDate NULL', 'column', 'error', 'pass', 'OrderDate',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'OrderDate is NULL'
             FROM #b AS b
             WHERE b.OrderDate IS NULL;
@@ -281,7 +281,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'DueDate < OrderDate', 'business rule', 'error', 'pass', 'DueDate,OrderDate',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'DueDate is earlier than OrderDate'
             FROM #b AS b
             WHERE b.DueDate < b.OrderDate;
@@ -293,7 +293,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'ShipDate < OrderDate', 'business rule', 'error', 'pass', 'ShipDate,OrderDate',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'ShipDate is earlier than OrderDate'
             FROM #b AS b
             WHERE b.ShipDate IS NOT NULL
@@ -306,7 +306,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'ModifiedDate < OrderDate', 'business rule', 'error', 'pass', 'ModifiedDate,OrderDate',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'ModifiedDate is earlier than OrderDate'
             FROM #b AS b
             WHERE b.ModifiedDate < b.OrderDate;
@@ -318,7 +318,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Negative numeric value', 'column', 'error', 'pass', 'SubTotal,TaxAmt,Freight',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'One or more numeric fields are negative'
             FROM #b AS b
             WHERE b.SubTotal < 0
@@ -332,7 +332,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'TotalDue mismatch', 'business rule', 'error', 'pass', 'TotalDue,SubTotal,TaxAmt,Freight',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'TotalDue <> SubTotal + TaxAmt + Freight'
             FROM #b AS b
             WHERE b.TotalDue <> (b.SubTotal + b.TaxAmt + b.Freight);
@@ -344,7 +344,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'CustomerID NULL', 'column', 'error', 'pass', 'CustomerID',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'CustomerID is NULL'
             FROM #b AS b
             WHERE b.CustomerID IS NULL;
@@ -356,7 +356,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'ShipMethodID NULL', 'column', 'error', 'pass', 'ShipMethodID',
-                   CAST(b.SalesOrderID AS NVARCHAR(200)),
+                   CAST(b.SalesOrderID AS NVARCHAR(50)),
                    'ShipMethodID is NULL'
             FROM #b AS b
             WHERE b.ShipMethodID IS NULL;
@@ -368,7 +368,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Customer not found', 'structure', 'error', 'pass', 'CustomerID',
-                   CAST(x.SalesOrderID AS NVARCHAR(200)),
+                   CAST(x.SalesOrderID AS NVARCHAR(50)),
                    CONCAT('CustomerID ', x.CustomerID, ' does not exist in silver.erp_customer - Silver uses -1')
             FROM #b AS x
             WHERE x.CustomerID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -383,7 +383,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Sales person not found', 'structure', 'error', 'pass', 'SalesPersonID',
-                   CAST(x.SalesOrderID AS NVARCHAR(200)),
+                   CAST(x.SalesOrderID AS NVARCHAR(50)),
                    CONCAT('SalesPersonID ', x.SalesPersonID, ' does not exist in silver.erp_sales_person - Silver uses -1')
             FROM #b AS x
             WHERE x.SalesPersonID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -398,7 +398,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Territory not found', 'structure', 'error', 'pass', 'TerritoryID',
-                   CAST(x.SalesOrderID AS NVARCHAR(200)),
+                   CAST(x.SalesOrderID AS NVARCHAR(50)),
                    CONCAT('TerritoryID ', x.TerritoryID, ' does not exist in silver.erp_sales_territory - Silver uses -1')
             FROM #b AS x
             WHERE x.TerritoryID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -413,7 +413,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Ship method not found', 'structure', 'error', 'pass', 'ShipMethodID',
-                   CAST(x.SalesOrderID AS NVARCHAR(200)),
+                   CAST(x.SalesOrderID AS NVARCHAR(50)),
                    CONCAT('ShipMethodID ', x.ShipMethodID, ' does not exist in silver.erp_ship_method - Silver uses -1')
             FROM #b AS x
             WHERE x.ShipMethodID IS NOT NULL                 -- a NULL is not a broken relationship
@@ -428,7 +428,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'Status invalid', 'business rule', 'error', 'pass', 'Status',
-                   CAST(x.SalesOrderID AS NVARCHAR(200)),
+                   CAST(x.SalesOrderID AS NVARCHAR(50)),
                    CONCAT('Status ', x.Status, ' is not between 1 and 6')
             FROM #b AS x
             WHERE x.Status NOT BETWEEN 1 AND 6;
@@ -440,7 +440,7 @@ BEGIN
 
             INSERT INTO #errors (screen_name, screen_type, severity, exception_action, fields, record_id, error_condition)
             SELECT 'OrderDate in the future', 'business rule', 'error', 'pass', 'OrderDate',
-                   CAST(x.SalesOrderID AS NVARCHAR(200)),
+                   CAST(x.SalesOrderID AS NVARCHAR(50)),
                    CONCAT('OrderDate ', CONVERT(VARCHAR(10), x.OrderDate, 23), ' is after today')
             FROM #b AS x
             WHERE x.OrderDate > SYSDATETIME();

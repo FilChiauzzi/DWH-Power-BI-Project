@@ -40,7 +40,7 @@ CREATE TABLE [etl].[rejected](
     [batch_id]            BIGINT NOT NULL,                 -- ETL run identifier
     [layer]               VARCHAR(10) NOT NULL,            -- bronze / silver
     [object_name]         VARCHAR(50) NOT NULL,            -- product / category / etc.
-    [business_key]        NVARCHAR(200) NULL,              -- natural key of the rejected row
+    [business_key]        NVARCHAR(50) NULL,              -- natural key of the rejected row
     [rule_code]           VARCHAR(100) NOT NULL,           -- validation rule identifier
     [rule_description]    NVARCHAR(500) NULL,              -- human-readable rule description
     [severity]            VARCHAR(20) NOT NULL,            -- error / critical

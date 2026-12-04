@@ -72,7 +72,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -173,30 +173,30 @@ BEGIN
                     sc.subcategory_sk AS product_subcategory_sk,
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            b.ProductID,
-                            CASE WHEN b.Name IS NULL OR LTRIM(RTRIM(b.Name)) = ''
-                                 THEN 'Unknown' ELSE TRIM(b.Name) END,
-                            b.ProductNumber,
-                            b.MakeFlag,
-                            b.FinishedGoodsFlag,
-                            CASE WHEN b.Color IS NULL OR LTRIM(RTRIM(b.Color)) = ''
-                                 THEN 'Unknown' ELSE TRIM(b.Color) END,
-                            b.SafetyStockLevel,
-                            b.ReorderPoint,
-                            CAST(b.StandardCost AS DECIMAL(19,4)),   -- MONEY -> text keeps only 2 decimals
-                            CAST(b.ListPrice    AS DECIMAL(19,4)),   -- same: keep the 4 decimals in the hash
-                            CASE WHEN b.Size IS NULL OR LTRIM(RTRIM(b.Size)) = ''
-                                 THEN 'N/A' ELSE TRIM(b.Size) END,
-                            b.SizeUnitMeasureCode,
-                            b.WeightUnitMeasureCode,
-                            b.Weight,
-                            b.DaysToManufacture,
-                            b.ProductLine,
-                            b.Class,
-                            b.Style,
-                            CAST(b.SellStartDate AS DATE),
-                            CAST(b.SellEndDate   AS DATE),
-                            b.ProductSubcategoryID
+                            ISNULL(CAST(b.ProductID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(CASE WHEN b.Name IS NULL OR LTRIM(RTRIM(b.Name)) = ''
+                                     THEN 'Unknown' ELSE TRIM(b.Name) END AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.ProductNumber AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.MakeFlag AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.FinishedGoodsFlag AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(CASE WHEN b.Color IS NULL OR LTRIM(RTRIM(b.Color)) = ''
+                                     THEN 'Unknown' ELSE TRIM(b.Color) END AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SafetyStockLevel AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.ReorderPoint AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(CAST(b.StandardCost AS DECIMAL(19,4)) AS NVARCHAR(4000)), N'#'),   -- MONEY -> text keeps only 2 decimals
+                            ISNULL(CAST(CAST(b.ListPrice    AS DECIMAL(19,4)) AS NVARCHAR(4000)), N'#'),   -- same: keep the 4 decimals in the hash
+                            ISNULL(CAST(CASE WHEN b.Size IS NULL OR LTRIM(RTRIM(b.Size)) = ''
+                                     THEN 'N/A' ELSE TRIM(b.Size) END AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.SizeUnitMeasureCode AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.WeightUnitMeasureCode AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.Weight AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.DaysToManufacture AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.ProductLine AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.Class AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.Style AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(CAST(b.SellStartDate AS DATE) AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(CAST(b.SellEndDate   AS DATE) AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(b.ProductSubcategoryID AS NVARCHAR(4000)), N'#')
                         )
                     ) AS row_hash
                 FROM bronze.erp_product AS b
@@ -209,7 +209,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'product'
-                          AND r.business_key = CAST(b.ProductID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.ProductID AS NVARCHAR(50))
                       )
             )
             SELECT *            
@@ -409,30 +409,30 @@ BEGIN
                 sc.subcategory_sk AS product_subcategory_sk,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        b.ProductID,
-                        CASE WHEN b.Name IS NULL OR LTRIM(RTRIM(b.Name)) = ''
-                             THEN 'Unknown' ELSE LTRIM(RTRIM(b.Name)) END,
-                        b.ProductNumber,
-                        b.MakeFlag,
-                        b.FinishedGoodsFlag,
-                        CASE WHEN b.Color IS NULL OR LTRIM(RTRIM(b.Color)) = ''
-                             THEN 'Unknown' ELSE LTRIM(RTRIM(b.Color)) END,
-                        b.SafetyStockLevel,
-                        b.ReorderPoint,
-                        CAST(b.StandardCost AS DECIMAL(19,4)),   -- MONEY -> text keeps only 2 decimals
-                        CAST(b.ListPrice    AS DECIMAL(19,4)),   -- same: keep the 4 decimals in the hash
-                        CASE WHEN b.Size IS NULL OR LTRIM(RTRIM(b.Size)) = ''
-                             THEN 'N/A' ELSE LTRIM(RTRIM(b.Size)) END,
-                        b.SizeUnitMeasureCode,
-                        b.WeightUnitMeasureCode,
-                        b.Weight,
-                        b.DaysToManufacture,
-                        b.ProductLine,
-                        b.Class,
-                        b.Style,
-                        CAST(b.SellStartDate AS DATE),
-                        CAST(b.SellEndDate   AS DATE),
-                        b.ProductSubcategoryID
+                        ISNULL(CAST(b.ProductID AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CASE WHEN b.Name IS NULL OR LTRIM(RTRIM(b.Name)) = ''
+                                 THEN 'Unknown' ELSE LTRIM(RTRIM(b.Name)) END AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.ProductNumber AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.MakeFlag AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.FinishedGoodsFlag AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CASE WHEN b.Color IS NULL OR LTRIM(RTRIM(b.Color)) = ''
+                                 THEN 'Unknown' ELSE LTRIM(RTRIM(b.Color)) END AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.SafetyStockLevel AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.ReorderPoint AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(b.StandardCost AS DECIMAL(19,4)) AS NVARCHAR(4000)), N'#'),   -- MONEY -> text keeps only 2 decimals
+                        ISNULL(CAST(CAST(b.ListPrice    AS DECIMAL(19,4)) AS NVARCHAR(4000)), N'#'),   -- same: keep the 4 decimals in the hash
+                        ISNULL(CAST(CASE WHEN b.Size IS NULL OR LTRIM(RTRIM(b.Size)) = ''
+                                 THEN 'N/A' ELSE LTRIM(RTRIM(b.Size)) END AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.SizeUnitMeasureCode AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.WeightUnitMeasureCode AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.Weight AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.DaysToManufacture AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.ProductLine AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.Class AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.Style AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(b.SellStartDate AS DATE) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(b.SellEndDate   AS DATE) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(b.ProductSubcategoryID AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash,
                 CASE WHEN EXISTS (
@@ -459,7 +459,7 @@ BEGIN
                     WHERE r.batch_id    = @batch_id
                       AND r.layer        = 'bronze'
                       AND r.object_name  = 'product'
-                      AND r.business_key = CAST(b.ProductID AS NVARCHAR(200))
+                      AND r.business_key = CAST(b.ProductID AS NVARCHAR(50))
                   )
         )
         SELECT *            

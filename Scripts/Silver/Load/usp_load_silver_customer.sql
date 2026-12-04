@@ -11,6 +11,15 @@ Purpose:
     individual), resolves person_sk, store_sk and
     territory_sk, and uses a row_hash to detect changes.
 
+    Validity dates: the first version of a customer starts on
+    1900-01-01, so orders of the past find it in the date
+    lookup (order_date between dwh_start_date and
+    dwh_end_date). A later version starts at the load time.
+    The row_hash turns NULL into '#' before joining the
+    columns: CONCAT_WS skips NULLs, so PersonID NULL /
+    StoreID 5 and PersonID 5 / StoreID NULL would give the
+    same hash.
+
     FULL truncates, restarts the surrogate key sequence and
     reloads everything. INCREMENTAL reads only the Bronze
     rows loaded after the last Silver load
@@ -76,7 +85,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -135,9 +144,9 @@ BEGIN
                     t.territory_sk,
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            c.PersonID,
-                            c.StoreID,
-                            c.TerritoryID
+                            ISNULL(CAST(c.PersonID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(c.StoreID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(c.TerritoryID AS NVARCHAR(4000)), N'#')
                         )
                     ) AS row_hash,
                     c.ModifiedDate
@@ -155,7 +164,7 @@ BEGIN
                     WHERE r.batch_id    = @batch_id
                       AND r.layer        = 'bronze'
                       AND r.object_name  = 'customer'
-                      AND r.business_key = CAST(c.CustomerID AS NVARCHAR(200))
+                      AND r.business_key = CAST(c.CustomerID AS NVARCHAR(50))
                 );
 
                 SELECT @rows_src = COUNT(*) FROM #src_full;
@@ -182,7 +191,7 @@ BEGIN
                     )
                     VALUES (
                         -1, -1, 'Unknown', -1, -1, -1,
-                        NULL, @load_ts, @load_ts, DATEFROMPARTS(9999,12,31), 1, @load_ts, -1
+                        NULL, @load_ts, CAST('19000101' AS DATETIME2(3)), DATEFROMPARTS(9999,12,31), 1, @load_ts, -1
                     );
 
                 ---------------------------------------------------------
@@ -204,7 +213,7 @@ BEGIN
                     src.store_sk,
                     src.territory_sk,
                     src.row_hash,
-                    @load_ts,
+                    CAST('19000101' AS DATETIME2(3)),   -- first version: covers the past
                     DATEFROMPARTS(9999,12,31),
                     1,
                     @load_ts,
@@ -277,11 +286,16 @@ BEGIN
                     t.territory_sk,
                     HASHBYTES('SHA2_256',
                         CONCAT_WS('|',
-                            c.PersonID,
-                            c.StoreID,
-                            c.TerritoryID
+                            ISNULL(CAST(c.PersonID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(c.StoreID AS NVARCHAR(4000)), N'#'),
+                            ISNULL(CAST(c.TerritoryID AS NVARCHAR(4000)), N'#')
                         )
                     ) AS row_hash,
+                    CASE WHEN EXISTS (
+                             SELECT 1
+                             FROM silver.erp_customer AS x
+                             WHERE x.customer_id = c.CustomerID
+                         ) THEN 0 ELSE 1 END AS is_new_customer,
                     c.ModifiedDate
                 INTO #src_delta
                 FROM bronze.erp_customer c
@@ -306,7 +320,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'customer'
-                          AND r.business_key = CAST(c.CustomerID AS NVARCHAR(200))
+                          AND r.business_key = CAST(c.CustomerID AS NVARCHAR(50))
                     );
 
                 SELECT @rows_src = COUNT(*) FROM #src_delta;
@@ -393,8 +407,10 @@ BEGIN
                     src.store_sk,
                     src.territory_sk,
                     src.row_hash,
-                    @load_ts,
-                     DATEFROMPARTS(9999,12,31),
+                    CASE WHEN src.is_new_customer = 1
+                         THEN CAST('19000101' AS DATETIME2(3))   -- first version: covers the past
+                         ELSE @load_ts END,                      -- new version: starts now
+                    DATEFROMPARTS(9999,12,31),
                     1,
                     @load_ts,
                     @batch_id

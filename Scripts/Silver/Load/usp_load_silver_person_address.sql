@@ -79,7 +79,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -156,7 +156,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'person_address'
-                          AND r.business_key = CAST(b.AddressID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.AddressID AS NVARCHAR(50))
                     )
             )
             SELECT
@@ -170,14 +170,14 @@ BEGIN
                 cte.longitude,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.address_id AS VARCHAR(20)),
-                        cte.address_line1,
-                        ISNULL(cte.address_line2, ''),
-                        cte.city,
-                        CAST(ISNULL(cte.state_province_id, -1) AS VARCHAR(20)),
-                        cte.postal_code,
-                        CAST(ISNULL(cte.latitude, 0.0) AS VARCHAR(50)),
-                        CAST(ISNULL(cte.longitude, 0.0) AS VARCHAR(50))
+                        ISNULL(CAST(CAST(cte.address_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.address_line1 AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(ISNULL(cte.address_line2, '') AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.city AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(ISNULL(cte.state_province_id, -1) AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.postal_code AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(ISNULL(cte.latitude, 0.0) AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(ISNULL(cte.longitude, 0.0) AS VARCHAR(50)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_full
@@ -342,7 +342,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'person_address'
-                          AND r.business_key = CAST(b.AddressID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.AddressID AS NVARCHAR(50))
                     )
             )
             SELECT
@@ -356,14 +356,14 @@ BEGIN
                 cte.longitude,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.address_id AS VARCHAR(20)),
-                        cte.address_line1,
-                        ISNULL(cte.address_line2, ''),
-                        cte.city,
-                        CAST(ISNULL(cte.state_province_id, -1) AS VARCHAR(20)),
-                        cte.postal_code,
-                        CAST(ISNULL(cte.latitude, 0.0) AS VARCHAR(50)),
-                        CAST(ISNULL(cte.longitude, 0.0) AS VARCHAR(50))
+                        ISNULL(CAST(CAST(cte.address_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.address_line1 AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(ISNULL(cte.address_line2, '') AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.city AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(ISNULL(cte.state_province_id, -1) AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.postal_code AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(ISNULL(cte.latitude, 0.0) AS VARCHAR(50)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(ISNULL(cte.longitude, 0.0) AS VARCHAR(50)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_delta

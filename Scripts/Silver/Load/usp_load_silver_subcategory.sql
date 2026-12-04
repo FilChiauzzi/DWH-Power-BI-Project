@@ -55,7 +55,7 @@ BEGIN
     -- Audit (etl.load_audit): declared before TRY, the CATCH uses them
     DECLARE
         @audit_id   BIGINT,
-        @proc_name  NVARCHAR(256) =
+        @proc_name  NVARCHAR(128) =
             QUOTENAME(OBJECT_SCHEMA_NAME(@@PROCID)) + '.' + QUOTENAME(OBJECT_NAME(@@PROCID));
 
     BEGIN TRY
@@ -114,7 +114,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'subcategory'
-                          AND r.business_key = CAST(b.ProductSubcategoryID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.ProductSubcategoryID AS NVARCHAR(50))
                     )
             )
             SELECT
@@ -123,9 +123,9 @@ BEGIN
                 cte.product_category_id,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.subcategory_id      AS VARCHAR(20)),
-                        cte.subcategory_name,
-                        CAST(cte.product_category_id AS VARCHAR(20))
+                        ISNULL(CAST(CAST(cte.subcategory_id      AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.subcategory_name AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.product_category_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_full
@@ -243,7 +243,7 @@ BEGIN
                         WHERE r.batch_id    = @batch_id
                           AND r.layer        = 'bronze'
                           AND r.object_name  = 'subcategory'
-                          AND r.business_key = CAST(b.ProductSubcategoryID AS NVARCHAR(200))
+                          AND r.business_key = CAST(b.ProductSubcategoryID AS NVARCHAR(50))
                     )
             )
             SELECT
@@ -252,9 +252,9 @@ BEGIN
                 cte.product_category_id,
                 HASHBYTES('SHA2_256',
                     CONCAT_WS('|',
-                        CAST(cte.subcategory_id      AS VARCHAR(20)),
-                        cte.subcategory_name,
-                        CAST(cte.product_category_id AS VARCHAR(20))
+                        ISNULL(CAST(CAST(cte.subcategory_id      AS VARCHAR(20)) AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(cte.subcategory_name AS NVARCHAR(4000)), N'#'),
+                        ISNULL(CAST(CAST(cte.product_category_id AS VARCHAR(20)) AS NVARCHAR(4000)), N'#')
                     )
                 ) AS row_hash
             INTO #src_delta

@@ -68,13 +68,13 @@ CREATE TABLE etl.config (
     load_type            VARCHAR(20)   NOT NULL,   -- full / incremental (CDC)
     is_cdc_enabled       BIT           NOT NULL,   -- 1 = CDC enabled on the source table
     scd_type             VARCHAR(10)   NOT NULL,   -- 0 / 1 / 2
-    source_table         VARCHAR(200)  NOT NULL,   -- table in the source database
-    bronze_table         VARCHAR(200)  NOT NULL,
-    silver_table         VARCHAR(200)  NOT NULL,
+    source_table         VARCHAR(100)  NOT NULL,   -- table in the source database
+    bronze_table         VARCHAR(100)  NOT NULL,
+    silver_table         VARCHAR(100)  NOT NULL,
     is_active            BIT           NOT NULL,
     last_lsn             BINARY(10)    NULL,       -- CDC bookmark, filled by the Bronze load
     last_silver_batch_id BIGINT        NULL,       -- Bronze -> Silver bookmark, filled by SSIS
-    target_table         VARCHAR(200)  NULL        -- Gold object fed by the entity
+    target_table         VARCHAR(100)  NULL        -- Gold object fed by the entity
 );
 GO
 
